@@ -2,6 +2,8 @@
 
 A Flask and SQLite school administration app with student records, daily attendance, courses and enrollments, assessments, and Admin/Teacher accounts.
 
+![EduSphere student management preview](static/edusphere-linkedin-thumbnail.png)
+
 ## Local development
 
 Requirements: Python 3.10 or later.
