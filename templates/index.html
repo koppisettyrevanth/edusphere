@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduSphere | Student Management System</title>
+  <meta name="description" content="Manage student records, attendance, courses, and grades with EduSphere.">
+  <meta name="application-name" content="EduSphere">
+  <meta name="theme-color" content="#17243a">
+  <meta property="og:title" content="EduSphere | Student Management System">
+  <meta property="og:description" content="Manage student records, attendance, courses, and grades with EduSphere.">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div id="appShell" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">E</div>
+      <div>
+        <strong>EduSphere</strong>
+        <span>Administration</span>
+      </div>
+    </div>
+    <nav>
+      <button class="nav-item active" data-section="dashboard">
+        <span class="nav-icon">▦</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-section="students">
+        <span class="nav-icon">♙</span><span>Students</span>
+      </button>
+      <button class="nav-item" data-section="attendance">
+        <span class="nav-icon">✓</span><span>Attendance</span>
+      </button>
+      <button class="nav-item" data-section="courses">
+        <span class="nav-icon">▱</span><span>Courses</span>
+      </button>
+      <button class="nav-item" data-section="grades"><span class="nav-icon">▤</span><span>Gradebook</span></button>
+      <button class="nav-item admin-only" data-section="users"><span class="nav-icon">♧</span><span>Users</span></button>
+    </nav>
+    <div class="profile">
+      <div class="avatar" id="profileAvatar">AD</div>
+      <div><strong id="profileName">Administrator</strong><span id="profileRole">Admin</span></div>
+      <button class="more" id="logoutButton" title="Sign out">↪</button>
+    </div>
+  </aside>
+
+  <main>
+    <header>
+      <div>
+        <p class="eyebrow">STUDENT MANAGEMENT</p>
+        <h1 id="pageTitle">Student Directory</h1>
+      </div>
+      <button class="primary-button" id="addStudent">＋ Add Student</button>
+      <button class="primary-button" id="addCourse" hidden>＋ Add Course</button>
+      <button class="primary-button" id="addGrade" hidden>＋ Add Grade</button>
+      <button class="primary-button admin-only" id="addUser" hidden>＋ Add User</button>
+    </header>
+
+    <section class="stats" id="studentStats" aria-label="Student statistics">
+      <article><div class="stat-icon blue">♙</div><div><span>Total Students</span><strong id="totalCount">0</strong></div></article>
+      <article><div class="stat-icon green">✓</div><div><span>Active</span><strong id="activeCount">0</strong></div></article>
+      <article><div class="stat-icon amber">▱</div><div><span>Classes</span><strong id="classCount">0</strong></div></article>
+      <article><div class="stat-icon gray">−</div><div><span>Inactive</span><strong id="inactiveCount">0</strong></div></article>
+    </section>
+
+    <section class="stats attendance-stats" id="attendanceStats" aria-label="Attendance summary" hidden>
+      <article><div class="stat-icon blue">✓</div><div><span>Present</span><strong id="presentCount">0</strong></div></article>
+      <article><div class="stat-icon red">×</div><div><span>Absent</span><strong id="absentCount">0</strong></div></article>
+      <article><div class="stat-icon amber">◷</div><div><span>Late</span><strong id="lateCount">0</strong></div></article>
+      <article><div class="stat-icon green">＋</div><div><span>Excused</span><strong id="excusedCount">0</strong></div></article>
+      <article><div class="stat-icon gray">—</div><div><span>Unmarked</span><strong id="unmarkedCount">0</strong></div></article>
+    </section>
+
+    <section class="directory" id="studentDirectory">
+      <div class="toolbar">
+        <label class="search">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Search by name, ID or email">
+        </label>
+        <select id="classFilter"><option value="">All classes</option></select>
+        <select id="statusFilter">
+          <option value="">All status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>STUDENT</th><th>STUDENT ID</th><th>CLASS</th><th>STATUS</th><th></th></tr>
+          </thead>
+          <tbody id="studentRows"></tbody>
+        </table>
+        <div class="empty" id="emptyState">No students found</div>
+      </div>
+    </section>
+
+    <section class="directory attendance-directory" id="attendanceDirectory" hidden>
+      <div class="toolbar attendance-toolbar">
+        <label class="date-picker">Attendance date<input type="date" id="attendanceDate"></label>
+        <label class="filter-label">Class<select id="attendanceClassFilter"><option value="">All classes</option></select></label>
+        <span class="toolbar-note" id="attendanceCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>STUDENT</th><th>STUDENT ID</th><th>CLASS</th><th>ATTENDANCE</th></tr>
+          </thead>
+          <tbody id="attendanceRows"></tbody>
+        </table>
+        <div class="empty" id="attendanceEmpty">No active students to take attendance</div>
+      </div>
+    </section>
+
+    <section class="directory module-directory" id="coursesDirectory" hidden>
+      <div class="module-intro"><strong>Courses</strong><span>Manage classes and student enrollments.</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>COURSE</th><th>DESCRIPTION</th><th>ENROLLED</th><th></th></tr></thead>
+          <tbody id="courseRows"></tbody>
+        </table>
+        <div class="empty" id="coursesEmpty">No courses yet</div>
+      </div>
+    </section>
+
+    <section class="grade-stats stats" id="gradeStats" hidden aria-label="Grade summary">
+      <article><div class="stat-icon blue">▤</div><div><span>Assessments</span><strong id="gradeCount">0</strong></div></article>
+      <article><div class="stat-icon green">%</div><div><span>Average score</span><strong id="gradeAverage">—</strong></div></article>
+      <article><div class="stat-icon amber">♙</div><div><span>Students graded</span><strong id="gradedStudentCount">0</strong></div></article>
+      <article><div class="stat-icon gray">▱</div><div><span>Courses</span><strong id="gradedCourseCount">0</strong></div></article>
+    </section>
+    <section class="directory grade-directory" id="gradesDirectory" hidden>
+      <div class="toolbar">
+        <label class="filter-label">Course<select id="gradeCourseFilter"><option value="">All courses</option></select></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>STUDENT</th><th>COURSE</th><th>ASSESSMENT</th><th>SCORE</th><th>DATE</th><th></th></tr></thead>
+          <tbody id="gradeRows"></tbody>
+        </table>
+        <div class="empty" id="gradesEmpty">No grades recorded</div>
+      </div>
+    </section>
+
+    <section class="directory module-directory" id="usersDirectory" hidden>
+      <div class="module-intro"><strong>Staff accounts</strong><span>Administrators manage accounts; teachers can take attendance and record grades.</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>USERNAME</th><th>ROLE</th><th></th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Student</h2>
+        <button class="close" id="closeModal" aria-label="Close">×</button>
+      </div>
+      <form id="studentForm">
+        <input type="hidden" id="studentDbId">
+        <label>Full Name<input id="name" required placeholder="e.g. Maya Chen"></label>
+        <div class="form-grid">
+          <label>Student ID<input id="studentId" required placeholder="e.g. STU-2026-001"></label>
+          <label>Class<input id="className" required placeholder="e.g. Grade 10-A"></label>
+        </div>
+        <label>Email Address<input id="email" type="email" required placeholder="maya@example.com"></label>
+        <label>Status<select id="status"><option>Active</option><option>Inactive</option></select></label>
+        <p class="form-error" id="formError"></p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" id="cancelModal">Cancel</button>
+          <button type="submit" class="primary-button">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="courseModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle">
+      <div class="modal-header"><h2 id="courseModalTitle">Add Course</h2><button class="close" data-close="courseModalBackdrop" aria-label="Close">×</button></div>
+      <form id="courseForm">
+        <label>Course code<input id="courseCode" required maxlength="30" placeholder="e.g. MATH-101"></label>
+        <label>Course title<input id="courseTitle" required maxlength="120" placeholder="e.g. Algebra I"></label>
+        <label>Description<input id="courseDescription" maxlength="500" placeholder="Optional description"></label>
+        <p class="form-error" id="courseError"></p>
+        <div class="modal-actions"><button type="button" class="secondary-button" data-close="courseModalBackdrop">Cancel</button><button type="submit" class="primary-button">Save Course</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="enrollModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="enrollModalTitle">
+      <div class="modal-header"><h2 id="enrollModalTitle">Manage Enrollments</h2><button class="close" data-close="enrollModalBackdrop" aria-label="Close">×</button></div>
+      <div class="modal-content">
+        <form id="enrollForm">
+          <label>Enroll active student<select id="enrollStudent" required></select></label>
+          <p class="form-error" id="enrollError"></p>
+          <div class="modal-actions"><button type="submit" class="primary-button">Enroll Student</button></div>
+        </form>
+        <h3 class="subheading">Currently enrolled</h3>
+        <div id="enrollmentList"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="gradeModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gradeModalTitle">
+      <div class="modal-header"><h2 id="gradeModalTitle">Add Grade</h2><button class="close" data-close="gradeModalBackdrop" aria-label="Close">×</button></div>
+      <form id="gradeForm">
+        <label>Course<select id="gradeCourse" required></select></label>
+        <label>Enrolled student<select id="gradeStudent" required></select></label>
+        <label>Assessment title<input id="assessmentTitle" required maxlength="120" placeholder="e.g. Midterm exam"></label>
+        <div class="form-grid">
+          <label>Score<input id="gradeScore" type="number" min="0" step="any" required></label>
+          <label>Maximum score<input id="gradeMaxScore" type="number" min="0.01" step="any" value="100" required></label>
+        </div>
+        <label>Date<input id="gradedAt" type="date" required></label>
+        <label>Notes<input id="gradeNotes" maxlength="500" placeholder="Optional"></label>
+        <p class="form-error" id="gradeError"></p>
+        <div class="modal-actions"><button type="submit" class="primary-button">Save Grade</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="userModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+      <div class="modal-header"><h2 id="userModalTitle">Add Staff Account</h2><button class="close" data-close="userModalBackdrop" aria-label="Close">×</button></div>
+      <form id="userForm">
+        <label>Username<input id="newUsername" required minlength="3" maxlength="80" autocomplete="off"></label>
+        <label>Temporary password<input id="newPassword" type="password" required minlength="10" autocomplete="new-password"></label>
+        <label>Role<select id="newUserRole"><option>Teacher</option><option>Admin</option></select></label>
+        <p class="form-error" id="userError"></p>
+        <div class="modal-actions"><button type="submit" class="primary-button">Create Account</button></div>
+      </form>
+    </div>
+  </div>
+  </div>
+  <section class="auth-screen" id="authScreen" hidden>
+    <div class="auth-card">
+      <div class="brand-mark">E</div>
+      <p class="eyebrow">EDUSPHERE ADMINISTRATION</p>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="auth-description" id="authDescription">Sign in to manage students, attendance, courses, and grades.</p>
+      <form id="authForm">
+        <label>Username<input id="authUsername" autocomplete="username" required minlength="3"></label>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="10"></label>
+        <p class="form-error" id="authError"></p>
+        <button type="submit" class="primary-button" id="authSubmit">Sign in</button>
+      </form>
+      <p class="auth-footnote" id="authFootnote" hidden>First run: create the administrator account. Use a unique password of at least 10 characters.</p>
+    </div>
+  </section>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
